@@ -97,10 +97,11 @@ function canvas() {
   return { m, set, rect };
 }
 
-const G = { hi: '#7be35a', mid: C.green, base: C.moss, dark: '#065a3a' };
+const LEAF = { hi: '#7be35a', mid: C.green, base: C.moss, dark: '#065a3a', line: '#063a26' };
+export const AUTUMN = { hi: '#ffd76a', mid: C.orange, base: '#d9641f', dark: '#9b3b2a', line: '#4a1a1a' };
 
 // Round canopy lit from the top left with a little leaf texture.
-function canopy(set, cx, cy, rx, ry, seed) {
+function canopy(set, cx, cy, rx, ry, seed, G = LEAF) {
   const rnd = rng(seed);
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
     const nx = (x - cx) / rx, ny = (y - cy) / ry, d = nx * nx + ny * ny;
@@ -113,11 +114,11 @@ function canopy(set, cx, cy, rx, ry, seed) {
   }
 }
 
-export function treeCells(seed = 1) {
+export function treeCells(seed = 1, pal = LEAF) {
   const { m, set, rect } = canvas();
   rect(3, 7, 2, 3, C.brown); set(4, 9, C.dirt);
-  canopy(set, 3.5, 4, 3.6, 3.6, seed);
-  outline(m, '#063a26');
+  canopy(set, 3.5, 4, 3.6, 3.6, seed, pal);
+  outline(m, pal.line);
   return m;
 }
 
@@ -212,6 +213,91 @@ BUILDERS.ivory = () => {
   rect(2, 20, 16, 1, C.stone);
   outline(m);
   return { m, anims: [{ cls: 'blink', cells: [[9, 9, C.orange], [10, 9, C.orange]] }] };
+};
+
+// ---------- final project island ----------
+// NetSync Lab: a server rack with a mast, sending signal to the laptops around it.
+BUILDERS.netsync = () => {
+  const { m, set, rect } = canvas();
+  const body = '#3d4f9c', hi = '#5d73c9', shade = '#2a3670';
+  rect(9, 0, 2, 6, C.stone); rect(9, 0, 1, 6, C.silver); rect(9, -1, 2, 1, C.red);
+  for (const [x, y] of [[6, 0], [5, 1], [5, 2], [6, 3], [13, 0], [14, 1], [14, 2], [13, 3]]) set(x, y, C.yellow);
+  rect(4, 6, 12, 13, body); rect(4, 6, 12, 1, hi); rect(14, 7, 2, 12, shade);
+  for (const y of [8, 11, 14]) { rect(5, y, 9, 2, INK); set(6, y, C.green); set(8, y, C.green); set(10, y, C.yellow); rect(11, y + 1, 2, 1, C.stone); }
+  for (const x of [-2, 17]) { rect(x, 14, 5, 4, INK); rect(x + 1, 15, 3, 2, C.blue); rect(x, 18, 5, 1, C.silver); }
+  rect(3, 19, 14, 1, C.stone);
+  outline(m);
+  return { m, anims: [
+    { cls: 'tw0', cells: [[5, 1, C.orange], [5, 2, C.orange], [14, 1, C.orange], [14, 2, C.orange], [8, 8, C.moss], [6, 14, C.moss]] },
+    { cls: 'tw1', cells: [[6, 11, C.moss], [10, 14, C.orange], [-1, 15, C.cream], [18, 15, C.cream]] },
+  ] };
+};
+
+// Finora: a small bank with a coin on the roof and a rising bar chart in the window.
+BUILDERS.finora = () => {
+  const { m, set, rect } = canvas();
+  const wall = '#e8f6e4', shade = '#b9d8b4', roof = C.moss, roofHi = '#2bb673';
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= 10) set(10 + x, 1 + y, x * x + y * y > 6 ? C.orange : C.yellow);
+  rect(10, 0, 1, 3, '#9b5b12');
+  rect(1, 5, 18, 3, roof); rect(1, 5, 18, 1, roofHi); rect(0, 8, 20, 1, C.forest);
+  rect(2, 9, 16, 10, wall); rect(15, 9, 3, 10, shade);
+  rect(3, 10, 8, 7, INK); rect(4, 14, 1, 2, C.blue); rect(6, 13, 1, 3, C.green); rect(8, 11, 1, 5, C.yellow); rect(4, 16, 6, 1, C.silver);
+  rect(12, 12, 4, 7, '#6b3d2a'); rect(12, 12, 4, 1, '#3a2618'); set(15, 15, C.yellow);
+  rect(0, 19, 20, 1, C.stone);
+  outline(m);
+  return { m, anims: [{ cls: 'blink', cells: [[8, 11, C.cream], [9, 0, C.cream]] }] };
+};
+
+// BuzzKill: a big bug zapper on a post with mosquitoes around it.
+BUILDERS.buzzkill = () => {
+  const { m, set, rect } = canvas();
+  rect(8, 0, 4, 1, C.stone); rect(5, 1, 10, 2, '#3a3f5c'); rect(5, 1, 10, 1, C.lavender);
+  rect(5, 3, 10, 10, '#3b1f7a');
+  for (const x of [5, 8, 11, 14]) rect(x, 3, 1, 10, '#3a3f5c');
+  for (const x of [6, 9, 12]) { rect(x, 4, 2, 8, '#9a6bff'); rect(x, 5, 1, 6, '#d9c4ff'); }
+  rect(5, 13, 10, 2, '#3a3f5c'); rect(5, 14, 10, 1, INK);
+  rect(9, 15, 2, 5, C.brown); rect(10, 15, 1, 5, C.dirt); rect(6, 20, 8, 1, C.stone);
+  // Mosquitoes: body, wings and a long nose.
+  for (const [x, y] of [[0, 5], [18, 2], [17, 11]]) { rect(x, y, 3, 1, C.stone); set(x + 1, y - 1, C.cream); set(x + 2, y - 1, C.silver); set(x - 1, y + 1, C.red); }
+  outline(m);
+  return { m, anims: [
+    { cls: 'lamp', cells: [[6, 6, C.cream], [9, 8, C.cream], [12, 5, C.cream], [7, 10, C.cream], [13, 9, C.cream]] },
+    { cls: 'tw1', cells: [[1, 4, C.lavender], [19, 1, C.lavender], [18, 10, C.lavender]] },
+  ] };
+};
+
+// ArtStudio Linux: an easel with a painted landscape, palette leaning on its foot.
+BUILDERS.artstudio = () => {
+  const { m, set, rect } = canvas();
+  rect(9, -2, 2, 22, C.brown); rect(10, -2, 1, 22, C.dirt);
+  for (let i = 0; i < 8; i++) { rect(5 - (i >> 1), 13 + i, 2, 1, C.brown); rect(13 + (i >> 1), 13 + i, 2, 1, C.dirt); }
+  rect(1, 1, 18, 13, '#d08a55'); rect(2, 2, 16, 11, C.blue); rect(2, 2, 16, 3, '#7ec8ff');
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) set(14 + x, 5 + y, C.yellow);
+  for (let x = 2; x < 18; x++) { const h = Math.round(3 + 1.8 * Math.sin(x / 2.2)); rect(x, 13 - h - 1, 1, h + 1, C.pink); rect(x, 11, 1, 2, C.green); }
+  rect(0, 14, 20, 1, C.dirt);
+  rect(-2, 17, 6, 3, C.peach); set(-1, 17, C.red); set(1, 17, C.blue); set(2, 19, C.yellow); set(-1, 19, C.green);
+  outline(m);
+  return { m, anims: [{ cls: 'tw0', cells: [[14, 4, C.cream], [4, 4, C.cream], [5, 4, C.cream]] }] };
+};
+
+// Sejukin: a tidy house with an outdoor AC unit and cool air drifting out.
+BUILDERS.sejukin = () => {
+  const { m, set, rect } = canvas();
+  const roofA = '#2f7fd1', roofB = '#1f5fa8', wall = '#f4fbff', shade = '#c9dfee';
+  for (let y = 0; y < 7; y++) for (let x = 6 - y; x <= 9 + y; x++) set(x, y, (x + y) % 3 === 0 ? roofB : roofA);
+  rect(-2, 7, 20, 1, roofB);
+  rect(0, 8, 16, 11, wall); rect(13, 8, 3, 11, shade);
+  rect(2, 9, 8, 3, C.cream); rect(2, 11, 8, 1, C.silver); rect(3, 11, 6, 1, C.stone); set(9, 9, C.green);
+  rect(10, 13, 3, 6, '#6b3d2a'); rect(10, 13, 3, 1, '#3a2618'); set(12, 16, C.yellow);
+  rect(17, 13, 6, 6, C.silver); rect(17, 18, 6, 1, C.stone);
+  for (const [x, y] of [[19, 14], [20, 14], [18, 15], [21, 15], [18, 16], [21, 16], [19, 17], [20, 17]]) set(x, y, C.navy);
+  rect(19, 15, 2, 2, C.blue);
+  rect(-1, 19, 25, 1, C.stone);
+  outline(m);
+  return { m, anims: [
+    { cls: 'tw0', cells: [[3, 13, C.blue], [4, 14, C.blue], [3, 15, C.blue]] },
+    { cls: 'tw1', cells: [[6, 13, C.blue], [7, 14, C.blue], [6, 15, C.blue], [19, 15, C.cream]] },
+  ] };
 };
 
 export function landmark(key) {

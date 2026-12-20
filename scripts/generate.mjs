@@ -3,7 +3,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catLayer, charLayer, blinkLayer, landmark, drawLandmark, treeCells, ART_CSS } from './art.mjs';
+import { catLayer, charLayer, blinkLayer, landmark, drawLandmark, treeCells, AUTUMN, ART_CSS } from './art.mjs';
 import {
   C, Layer, textWidth, g, at, pct, BASE_CSS, REDUCED, writeSvg, rng, frame, outlinedText, ICON, panel,
   MASCOT_A, MASCOT_B, MASCOT_SLEEP, MASCOT_PAL,
@@ -157,7 +157,7 @@ function wrap(text, maxCells) {
 
 function about() {
   const P = 4, TP = 2, CW = 200, W = CW * P;
-  const TEXT = "Halo! I'm anrlldev. Right now I'm building a study-program recommender, a college planner, a chat app that runs on Bluetooth, SQL lessons in Indonesian, and a site for a Japanese club. Every quest card below opens the real site, and the stats further down refresh every day.";
+  const TEXT = "Halo! I'm anrlldev. Right now I'm building a study-program recommender, a college planner, a chat app that runs on Bluetooth, SQL lessons in Indonesian, and a site for a Japanese club. My university final projects live on their own island further down. The stats refresh every day.";
   const TX = 184, TY = 76, LH = 24;
   const LINES = wrap(TEXT, Math.floor((W - TX - 32) / TP));
   const CH = Math.max(52, Math.ceil((TY + LINES.length * LH + 20) / P));
@@ -205,7 +205,7 @@ const ringPoint = t => [RING.x + RING.rx * Math.cos(t), RING.y + RING.ry * Math.
 const ringYAt = (x, top) => RING.y + (top ? -1 : 1) * RING.ry * Math.sqrt(Math.max(0, 1 - ((x - RING.x) / RING.rx) ** 2));
 
 // side: where the landmark sits relative to the ring; sign: where its board goes.
-const LANDMARKS = {
+const MAIN = {
   tendril: { cx: 62, side: 'top', sign: 'left', label: 'TENDRIL' },
   dblab: { cx: 138, side: 'top', sign: 'right', label: 'DBLAB' },
   kompas: { side: 'left', sign: 'below', label: 'KOMPAS' },
@@ -213,6 +213,16 @@ const LANDMARKS = {
   fileflow: { cx: 62, side: 'bottom', sign: 'left', label: 'FILEFLOW' },
   akari: { cx: 138, side: 'bottom', sign: 'right', label: 'AKARI' },
 };
+// The second island holds the university final projects; same shape, autumn colours, no mountains.
+const UAS = {
+  buzzkill: { cx: 100, side: 'top', sign: 'right', label: 'BUZZKILL' },
+  netsync: { side: 'left', sign: 'below', label: 'NETSYNC' },
+  sejukin: { side: 'right', sign: 'below', label: 'SEJUKIN' },
+  artstudio: { cx: 62, side: 'bottom', sign: 'left', label: 'ARTSTUDIO' },
+  finora: { cx: 138, side: 'bottom', sign: 'right', label: 'FINORA' },
+};
+// The island being drawn; useIsland() switches it.
+let LANDMARKS = MAIN;
 // Bounding box of each landmark on the map grid (cells).
 const placeOf = key => {
   const d = LANDMARKS[key], lm = landmark(key);
@@ -223,9 +233,10 @@ const placeOf = key => {
   return { x, y, w: lm.w, h: lm.h };
 };
 // Where on the ring each place is visited: the ring point closest to the landmark.
-const STOP_T = {};
-export const STOPS = {};
-for (const key of Object.keys(LANDMARKS)) {
+let STOP_T = {}, STOPS = {};
+function useIsland(set) {
+  LANDMARKS = set; STOP_T = {}; STOPS = {};
+  for (const key of Object.keys(LANDMARKS)) {
   const pl = placeOf(key), tx = pl.x + pl.w / 2, ty = pl.y + pl.h / 2;
   let best = 0, bd = Infinity;
   for (let i = 0; i < 360; i++) {
@@ -235,6 +246,7 @@ for (const key of Object.keys(LANDMARKS)) {
   STOP_T[key] = best;
   const [x, y] = ringPoint(best);
   STOPS[key] = [Math.round(x), Math.round(y) + 1];
+  }
 }
 
 // Park props, drawn as cell maps (outlined) so they can be placed as standalone objects.
@@ -258,7 +270,7 @@ const BENCH = {
   west: propCells(['....w', '....w', '....W', 'wwwww', 'WWWWW', 'k...k', 'k...k'], BENCH_PAL),
 };
 const LAMP = propCells(['.kkk.', 'kyYyk', 'kyyyk', '.kkk.', '..k..', '..k..', '..k..', '..k..', '..k..', '..k..', '..k..', '.kkk.'], { k: '#3a3f5c', y: C.yellow, Y: C.cream });
-const TREE_CELLS = treeCells(7);
+const TREE_CELLS = treeCells(7), TREE_AUTUMN = treeCells(7, AUTUMN);
 
 // Every object knows its box on the map grid and the row it stands on (base), so anything
 // whose base is lower on screen is drawn in front.
@@ -281,6 +293,7 @@ function mapObjects() {
 }
 
 function map({ withWalker }) {
+  const uas = LANDMARKS === UAS, label = uas ? UAS_LABEL : MAP_LABEL;
   const P = 4, CW = 200, CH = 100, W = CW * P, H = CH * P;
   const rnd = rng(11);
   const base = new Layer(P), sparkA = new Layer(P), sparkB = new Layer(P);
@@ -288,7 +301,7 @@ function map({ withWalker }) {
   const island = (x, y) => ((x - 100) / 96) ** 4 + ((y - 50) / 47) ** 4 - 0.05 * Math.sin(x * 0.31) - 0.05 * Math.cos(y * 0.45 + x * 0.07);
   const lake = (x, y) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2;
   const riverX = y => 100 + Math.round(1.5 * Math.sin(y / 3));
-  const isRiver = (x, y) => y >= 26 && y < 43 && Math.abs(x - riverX(y)) <= 1;
+  const isRiver = (x, y) => !uas && y >= 26 && y < 43 && Math.abs(x - riverX(y)) <= 1;
 
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
     const m = island(x, y);
@@ -299,7 +312,7 @@ function map({ withWalker }) {
     } else if (m > 0.84) c = C.peach;
     else {
       const r = rnd();
-      c = r < 0.05 ? C.green : r < 0.065 ? C.forest : C.moss;
+      c = uas ? (r < 0.05 ? '#e0b64a' : r < 0.065 ? '#8a6a1f' : '#b98a2e') : r < 0.05 ? C.green : r < 0.065 ? C.forest : C.moss;
       if (r > 0.995) c = [C.pink, C.yellow, C.cream][Math.floor(rnd() * 3)];
     }
     const lk = lake(x, y);
@@ -329,14 +342,14 @@ function map({ withWalker }) {
   }
 
   const mtn = new Layer(P);
-  for (const [px, top, half] of [[88, 14, 7], [100, 9, 9], [112, 13, 7]]) {
+  if (!uas) for (const [px, top, half] of [[88, 14, 7], [100, 9, 9], [112, 13, 7]]) {
     for (let y = top; y < 26; y++) {
       const w = Math.min(half, Math.round((y - top) * 0.9));
       for (let x = px - w; x <= px + w; x++) mtn.set(x, y, y - top < 3 ? C.cream : x <= px ? C.silver : C.stone);
     }
   }
   outlineShape(mtn);
-  mark(80, 8, 41, 19, 1);
+  if (!uas) mark(80, 8, 41, 19, 1);
 
   // Ring road: a 3-wide band stamped along the ellipse, with darker dotted edges.
   const road = new Layer(P), roadCells = new Set();
@@ -350,7 +363,7 @@ function map({ withWalker }) {
     road.set(x, y, edge && (x + y) % 2 === 0 ? C.orange : C.peach);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) taken.add(`${x + dx},${y + dy}`);
   }
-  {
+  if (!uas) {
     const by = Math.round(ringYAt(100, true));
     road.rect(97, by - 2, 7, 5, C.brown);
     for (let i = 97; i <= 103; i++) { road.set(i, by - 2, C.ink); road.set(i, by + 2, C.ink); }
@@ -363,7 +376,7 @@ function map({ withWalker }) {
   // Landmarks and their wooden signs.
   for (const [key, d] of Object.entries(LANDMARKS)) {
     const pl = placeOf(key);
-    for (let i = 2; i < pl.w - 2; i++) shadows.set(pl.x + i, pl.y + pl.h, '#00543a');
+    for (let i = 2; i < pl.w - 2; i++) shadows.set(pl.x + i, pl.y + pl.h, uas ? '#7a5717' : '#00543a');
     objs.push({ kind: `lm-${key}`, x: pl.x, y: pl.y, w: pl.w, h: pl.h, base: pl.y + pl.h, block: [pl.x + 2, pl.y + pl.h - 4, pl.w - 4, 4], draw: (px, ox, oy) => drawLandmark(key, px, ox, oy).svg });
     mark(pl.x, pl.y, pl.w, pl.h + 1, 2);
     const tw = textWidth(d.label), bw = Math.ceil((tw * 2 + 20) / P);
@@ -410,7 +423,7 @@ function map({ withWalker }) {
     for (let j = 2; j < 10; j++) for (let i = 2; i < 8; i++) taken.add(`${x + i},${y + j}`);
   };
   for (let n = 0; n < 1500; n++) tryTree(2 + Math.floor(rnd() * 192), 2 + Math.floor(rnd() * 92));
-  for (const [x, y] of spots) fromCells(TREE_CELLS, x, y, 'tree', [x + 3, y + 9, 4, 2]);
+  for (const [x, y] of spots) fromCells(uas ? TREE_AUTUMN : TREE_CELLS, x, y, uas ? 'tree-autumn' : 'tree', [x + 3, y + 9, 4, 2]);
 
   objs.sort((a, b) => a.base - b.base);
   const glowLayer = new Layer(P);
@@ -468,10 +481,10 @@ function map({ withWalker }) {
     css += `.route{animation:route ${t.toFixed(2)}s infinite}@keyframes route{${kf}}`;
     const walkers = at((sx - 4) * P, (sy - 10) * P, g('route', withCat(2, 37, -27)));
     const body = ground + mtn + drawAll(behind) + walkers + drawAll(front) + g('lampglow', glowLayer) + clouds;
-    writeSvg(out('assets/map.svg'), W, H, MAP_LABEL, css + REDUCED('.puff{display:none}'), body);
+    writeSvg(out(uas ? 'assets/map-uas.svg' : 'assets/map.svg'), W, H, label, css + REDUCED('.puff{display:none}'), body);
   } else {
     // The game draws objects itself so the player can walk behind them.
-    writeSvg(out('play/map.svg'), W, H, MAP_LABEL, css, ground + g('lampglow', glowLayer));
+    writeSvg(out(uas ? 'play/map-uas.svg' : 'play/map.svg'), W, H, label, css, ground + g('lampglow', glowLayer));
     const files = new Map();
     const objects = objs.map(o => {
       const name = o.kind === 'tree' || o.kind === 'bench' || o.kind === 'lamp' ? o.kind : o.kind;
@@ -481,14 +494,16 @@ function map({ withWalker }) {
       }
       return { src: `obj/${name}.svg`, x: o.x, y: o.y, w: o.w, h: o.h, z: o.base, block: o.block };
     });
+    if (uas) return { stops: STOPS, objects };
     objects.push({ src: 'obj/mountains.svg', x: 79, y: 7, w: 43, h: 21, z: 26, block: [80, 14, 41, 12] });
     const M = new Layer(P, -79 * P, -7 * P);
     for (const [k, c] of mtn.m) { const [a, b] = k.split(',').map(Number); M.set(a, b, c); }
     writeSvg(out('play/obj/mountains.svg'), 43 * P, 21 * P, 'mountains', '', M.toString());
-    writeFileSync(out('play/stops.js'), `// Generated by scripts/generate.mjs: stops, the lake, and every object with its depth (z) and blocking box.\nwindow.MAP = ${JSON.stringify({ stops: STOPS, lake: LAKE, objects })};\n`);
+    return { stops: STOPS, objects };
   }
 }
 const MAP_LABEL = 'World map: an island with a lake in the middle, flowers, benches and lamps around it, a ring road and six places along the road: Kompas, Ivory, Tendril, DBLab, FileFlow and AKARI.';
+const UAS_LABEL = 'Final project island: an autumn island with a pond, a ring road and five places along the road: BuzzKill, NetSync Lab, Sejukin, ArtStudio Linux and Finora.';
 
 // ---------- section ribbons (text only) ----------
 function ribbon(file, text) {
@@ -534,6 +549,13 @@ const QUESTS = [
   ['fileflow', 'FileFlow', 'Desktop app that automates file chores.', 'Tauri'],
   ['akari', 'AKARI', 'Website for a Japanese culture club, with a meetings and attendance area.', 'Next.js, Supabase'],
 ];
+const UAS_QUESTS = [
+  ['netsync', 'NetSync Lab', 'Shared workspace for laptops on one LAN, built on raw TCP and UDP sockets. Computer Networks final project.', 'Python, React'],
+  ['finora', 'Finora', 'Desktop app for personal finance: transactions, budgets, savings goals and reports. Object-Oriented Programming final project.', 'Java Swing, SQLite'],
+  ['buzzkill', 'BuzzKill', 'First-person 3D game about hunting mosquitoes around the house, with a shop and a boss fight. Final project.', 'Unity, C#, Blender'],
+  ['artstudio', 'ArtStudio Linux', 'Ubuntu-based distro for creative work, with its own look and apps ready to use. Operating Systems lab final project.', 'Ubuntu 24.04, Cubic, GNOME'],
+  ['sejukin', 'Sejukin', 'Design for a home AC service: book a visit, follow the technician, keep the history. Final project.', 'Figma'],
+];
 // Each card gets its own time of day so the four read as different places.
 const SCENES = {
   tendril: { sky: [C.blue, '#6cc4ff', '#a8dcff'], ground: [C.green, C.moss], accent: C.green },
@@ -541,6 +563,11 @@ const SCENES = {
   fileflow: { sky: [C.plum, C.red, C.orange, C.yellow], ground: [C.brown, C.dirt], accent: C.orange },
   akari: { sky: [C.ink, '#2b0f2a', C.plum], ground: [C.moss, '#00543a'], accent: C.pink },
   kompas: { sky: [C.navy, C.lavender, C.pink], ground: [C.green, C.moss], accent: C.yellow },
+  netsync: { sky: [C.ink, C.navy, '#24508f'], ground: ['#b98a2e', '#8a6a1f'], accent: C.blue },
+  finora: { sky: ['#1f9d74', '#7fd6a4', '#d9f2c4'], ground: ['#e0b64a', '#b98a2e'], accent: C.green },
+  buzzkill: { sky: [C.ink, '#22103f', C.violet], ground: ['#8a6a1f', '#5a4312'], accent: '#b79bff' },
+  artstudio: { sky: [C.orange, '#ffc46b', C.peach], ground: ['#b98a2e', C.brown], accent: C.orange },
+  sejukin: { sky: ['#7ec8ff', '#b8e6ff', '#e9f8ff'], ground: ['#e0b64a', '#b98a2e'], accent: '#7ee0ff' },
   ivory: { sky: ['#8ea6c8', '#b9cbe3', '#dde7f3'], ground: ['#ffffff', '#d6e0ec'], accent: C.cream },
 };
 function questCard([key, name, desc, tags], i) {
@@ -588,6 +615,12 @@ function questCard([key, name, desc, tags], i) {
     for (let k = -2; k <= 2; k++) for (let j = -2; j <= 0; j++) if (k * k + j * j <= 5) deco.set(bx + bw - 7 + k, by + 22 + j, C.yellow);
   } else if (key === 'ivory') {
     for (let n = 0; n < 14; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 20), '#ffffff');
+  } else if (key === 'netsync' || key === 'buzzkill') {
+    for (let n = 0; n < 12; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 16), n % 3 ? C.cream : C.yellow);
+  } else if (key === 'sejukin') {
+    for (const [cx, cy] of [[bx + 4, by + 6], [bx + 34, by + 5]]) decoB.rect(cx, cy, 7, 2, '#ffffff').rect(cx + 2, cy - 1, 3, 1, '#ffffff');
+  } else if (key === 'finora' || key === 'artstudio') {
+    for (let n = 0; n < 8; n++) (n % 2 ? deco : decoB).set(bx + 4 + Math.floor(rnd() * (bw - 8)), by + 3 + Math.floor(rnd() * 12), key === 'finora' ? C.yellow : C.cream);
   } else {
     for (let x = bx + 3; x < bx + bw - 3; x++) deco.set(x, by + 4 + Math.round(Math.sin((x - bx) / 5) * 1.5), C.stone);
     for (let x = bx + 5, n = 0; x < bx + bw - 4; x += 6, n++) {
@@ -618,7 +651,7 @@ function questCard([key, name, desc, tags], i) {
 .puff{animation:puff 3s infinite;opacity:0}.p1{animation-delay:-1s}.p2{animation-delay:-2s}
 @keyframes puff{0%{opacity:0;transform:translate(0,0);animation-timing-function:steps(6,end)}15%{opacity:1}100%{opacity:0;transform:translate(10px,-30px)}}
 .drift{animation:drift 14s linear infinite}@keyframes drift{0%{transform:translateX(-16px)}50%{transform:translateX(16px)}100%{transform:translateX(-16px)}}` + REDUCED('.puff{display:none}');
-  const decoSvg = key === 'tendril' || key === 'fileflow' || key === 'kompas' ? g('drift', decoB) + deco : key === 'dblab' ? deco + decoB : g('tw0', deco) + g('tw1', decoB);
+  const decoSvg = key === 'tendril' || key === 'fileflow' || key === 'kompas' || key === 'sejukin' ? g('drift', decoB) + deco : key === 'dblab' ? deco + decoB : g('tw0', deco) + g('tw1', decoB);
   writeSvg(out(`assets/quest-${key}.svg`), W, H, `${name}: ${desc} ${tags}.`, css, `<defs>${inner}</defs>` + L + box + `<g clip-path="url(#tile)">${decoSvg}</g>` + sprite + extra + T + descL + tagL);
 }
 
@@ -674,9 +707,9 @@ function gameSprites() {
     for (const [k, c] of propCells(LANTERN, pal)) { const [a, b] = k.split(',').map(Number); L.set(a, b, c); }
     writeSvg(out(`play/${name}.svg`), 14 * 4, 18 * 4, name, '', L.toString());
   }
-  for (const key of Object.keys(LANDMARKS)) {
+  for (const [key, place] of Object.entries({ ...MAIN, ...UAS })) {
     const d = drawLandmark(key, 6, 6, 6);
-    writeSvg(out(`play/lm-${key}.svg`), d.w + 12, d.h + 12, LANDMARKS[key].label, BASE_CSS + ART_CSS, d.svg);
+    writeSvg(out(`play/lm-${key}.svg`), d.w + 12, d.h + 12, place.label, BASE_CSS + ART_CSS, d.svg);
   }
   for (const kind of ['boy', 'girl']) for (const f of ['A', 'B'])
     writeSvg(out(`play/${kind}-${f.toLowerCase()}.svg`), 32, 40, kind, '', charLayer(kind, f, 2, 0, 0).toString());
@@ -685,13 +718,20 @@ function gameSprites() {
 
 header();
 about();
+useIsland(MAIN);
 map({ withWalker: true });
-map({ withWalker: false });
+const mainMap = map({ withWalker: false });
+useIsland(UAS);
+map({ withWalker: true });
+const uasMap = map({ withWalker: false });
+writeFileSync(out('play/stops.js'), `// Generated by scripts/generate.mjs: stops, the lake, and every object with its depth (z) and blocking box.\nwindow.MAP = ${JSON.stringify({ lake: LAKE, islands: { main: { map: 'map.svg', ...mainMap }, uas: { map: 'map-uas.svg', ...uasMap } } })};\n`);
 ribbon('title-map.svg', 'WORLD MAP');
-ribbon('title-quests.svg', 'QUEST LOG');
+ribbon('title-quests.svg', 'PERSONAL PROJECTS');
+ribbon('title-uas.svg', 'FINAL PROJECTS');
 ribbon('title-stats.svg', 'STATS');
 ribbon('title-contact.svg', 'FIND ME');
 QUESTS.forEach(questCard);
+UAS_QUESTS.forEach(questCard);
 button('btn-play.svg', 'START', 300);
 button('btn-instagram.svg', 'INSTAGRAM', 390);
 button('btn-linkedin.svg', 'LINKEDIN', 390);

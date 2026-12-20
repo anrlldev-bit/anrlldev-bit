@@ -142,7 +142,8 @@
     <div class="title"><h1>anrlldev world map</h1></div>
     <div class="hud">
       <span class="chip keys"><kbd>WASD</kbd> or <kbd>arrows</kbd> to walk</span>
-      <span class="chip">Visited <b id="count">0</b>/6</span>
+      <span class="chip">Visited <b id="count">0</b>/<span id="total">11</span></span>
+      <button class="chip btnlike" id="sail" type="button">Sail to final projects</button>
       <button class="chip btnlike" id="change" type="button">Change character</button>
     </div>
   </div>
@@ -151,7 +152,7 @@
   <div class="maincol">
   <div class="stage win" id="stage">
     <div class="world" id="world">
-      <img class="map" src="map.svg" alt="Pixel island with a lake, a ring road and six places: Kompas signpost, Ivory tower, Tendril tree, DBLab library, FileFlow workshop and AKARI shrine.">
+      <img class="map" id="map" src="map.svg" alt="Pixel island with a lake, a ring road and six places: Kompas signpost, Ivory tower, Tendril tree, DBLab library, FileFlow workshop and AKARI shrine.">
       <img class="hero" id="hero" src="boy-a.svg" alt="">
       <img class="cat" id="cat" src="cat-a.svg" alt="">
     </div>
@@ -253,8 +254,10 @@
     </div>
   </div>
 
-  <h2>All places</h2>
-  <ul class="places" id="places"></ul>
+  <h2>Personal projects</h2>
+  <ul class="places" id="places-main"></ul>
+  <h2>Final projects</h2>
+  <ul class="places" id="places-uas"></ul>
   </div>
   </div>
 
@@ -264,26 +267,34 @@
 <script>
   // Map is 200 x 100 cells; positions are the mascot's feet.
   const PLACES = [
-    { key: 'kompas', name: 'Kompas Program Studi', x: MAP.stops.kompas[0], y: MAP.stops.kompas[1], url: 'https://kompasprogramstudi.vercel.app',
+    { key: 'kompas', name: 'Kompas Program Studi', url: 'https://kompasprogramstudi.vercel.app',
       text: 'Study-program recommendations for students, based on grades, interests, talents and preferences. NestJS and PostgreSQL.' },
-    { key: 'ivory', name: 'Ivory', x: MAP.stops.ivory[0], y: MAP.stops.ivory[1], url: 'https://ivoryapp.vercel.app',
+    { key: 'ivory', name: 'Ivory', url: 'https://ivoryapp.vercel.app',
       text: 'A planner for college life: tasks, class schedule, grades and attendance. Works offline and syncs. Node.js, Tauri and PWA.' },
-    { key: 'tendril', name: 'Tendril', x: MAP.stops.tendril[0], y: MAP.stops.tendril[1], url: 'https://tendrilapp.vercel.app',
+    { key: 'tendril', name: 'Tendril', url: 'https://tendrilapp.vercel.app',
       text: 'An Android chat app that works over Bluetooth, no internet needed. Built with Kotlin and Jetpack Compose.' },
-    { key: 'dblab', name: 'DBLab', x: MAP.stops.dblab[0], y: MAP.stops.dblab[1], url: 'https://dblabapp.vercel.app',
+    { key: 'dblab', name: 'DBLab', url: 'https://dblabapp.vercel.app',
       text: 'SQL lessons in Indonesian. Queries run right in the browser with sql.js. Built with Next.js.' },
-    { key: 'fileflow', name: 'FileFlow', x: MAP.stops.fileflow[0], y: MAP.stops.fileflow[1], url: 'https://fileflowpc.vercel.app',
+    { key: 'fileflow', name: 'FileFlow', url: 'https://fileflowpc.vercel.app',
       text: 'A desktop app that automates file chores. Built with Tauri.' },
-    { key: 'akari', name: 'AKARI', x: MAP.stops.akari[0], y: MAP.stops.akari[1], url: 'https://akarijapaneseclub.vercel.app',
+    { key: 'akari', name: 'AKARI', url: 'https://akarijapaneseclub.vercel.app',
       text: 'Website for a Japanese culture club, with a meetings and attendance area. Next.js and Supabase.' },
+    { key: 'netsync', island: 'uas', name: 'NetSync Lab', url: 'https://github.com/anrlldev-bit/NetSync-Lab', action: 'Open repo', text: 'A shared workspace for laptops on one LAN, built on raw TCP and UDP sockets. Computer Networks final project. Python and React.' },
+    { key: 'finora', island: 'uas', name: 'Finora', url: 'https://github.com/anrlldev-bit/Finora', action: 'Open repo',
+      text: 'A desktop app for personal finance: transactions, budgets, savings goals and reports. Object-Oriented Programming final project. Java Swing and SQLite.' },
+    { key: 'buzzkill', island: 'uas', name: 'BuzzKill', url: 'https://github.com/anrlldev-bit/BuzzKill', action: 'Open repo', text: 'A first-person 3D game about hunting mosquitoes around the house, with a shop and a boss fight. Final project. Unity, C# and Blender.' },
+    { key: 'artstudio', island: 'uas', name: 'ArtStudio Linux', url: 'https://github.com/anrlldev-bit/ArtStudio-Linux', action: 'Open repo', text: 'An Ubuntu-based distro for creative work, with its own look and apps ready to use. Operating Systems lab final project.' },
+    { key: 'sejukin', island: 'uas', name: 'Sejukin', text: 'Design for a home AC service: book a visit, follow the technician and keep the history. Final project. Figma.' },
   ];
-  const IDLE = 'Halo! Walk to one of the six signs on the island to read about it.';
+  for (const p of PLACES) { p.island ??= 'main'; [p.x, p.y] = MAP.islands[p.island].stops[p.key]; }
+  const MAIN_PLACES = PLACES.filter(p => p.island === 'main');
+  const IDLE = { main: 'Halo! Walk to one of the six signs to read about it, or sail to the final project island.', uas: 'This island holds my university final projects. Walk to one of the five signs to read about it.' };
   const NEAR = 12, SPEED = 24;
 
   // Same shapes the map generator uses, so the mascot stays on land and out of the lake.
   const island = (x, y) => ((x - 100) / 96) ** 4 + ((y - 50) / 47) ** 4 - 0.05 * Math.sin(x * 0.31) - 0.05 * Math.cos(y * 0.45 + x * 0.07);
   const L = MAP.lake, lake = (x, y) => ((x - L.x) / L.rx) ** 2 + ((y - L.y) / L.ry) ** 2;
-  const blocks = MAP.objects.filter(o => o.block).map(o => o.block);
+  let isle = 'main', blocks = [];
   const blocked = (x, y) => blocks.some(([bx, by, bw, bh]) => x >= bx && x < bx + bw && y >= by && y < by + bh);
   const walkable = (x, y) => island(x, y) <= 0.8 && lake(x, y) > 1.3 && !blocked(x, y);
 
@@ -318,18 +329,35 @@
 
   function renderPlaces() {
     $('count').textContent = visited.size;
-    $('places').innerHTML = PLACES.map(p => `<li class="win"><img src="lm-${p.key}.svg" alt=""><div>
-      <b>${p.name}</b><p>${p.text}</p><a class="btn" href="${p.url}">Open site</a></div></li>`).join('');
+    $('total').textContent = PLACES.length;
+    for (const key of ['main', 'uas']) $(`places-${key}`).innerHTML = PLACES.filter(p => p.island === key).map(p => `<li class="win"><img src="lm-${p.key}.svg" alt=""><div>
+      <b>${p.name}</b><p>${p.text}</p>${p.url ? `<a class="btn" href="${p.url}">${p.action || 'Open site'}</a>` : ''}</div></li>`).join('');
   }
 
   // Scenery as separate images, stacked by the row each one stands on.
   const pct = (v, of) => `${(v / of) * 100}%`;
-  for (const o of MAP.objects) {
+  const MAP_ALT = { main: $('map').alt, uas: 'Autumn pixel island with a pond, a ring road and five places: BuzzKill bug zapper, NetSync server rack, Sejukin house, ArtStudio easel and Finora bank.' };
+  function loadIsland(key) {
+    isle = key;
+    const data = MAP.islands[key];
+    $('map').src = data.map; $('map').alt = MAP_ALT[key];
+    $('sail').textContent = key === 'main' ? 'Sail to final projects' : 'Sail to personal projects';
+    blocks = data.objects.filter(o => o.block).map(o => o.block);
+    world.querySelectorAll('.prop').forEach(i => i.remove());
+    for (const o of data.objects) {
     const img = document.createElement('img');
-    img.src = o.src; img.alt = '';
+    img.className = 'prop'; img.src = o.src; img.alt = '';
     Object.assign(img.style, { left: pct(o.x, 200), top: pct(o.y, 100), width: pct(o.w, 200), zIndex: String(o.z * 10) });
     world.appendChild(img);
+    }
   }
+  loadIsland('main');
+  $('sail').addEventListener('click', () => {
+    loadIsland(isle === 'main' ? 'uas' : 'main');
+    pos.x = 100; pos.y = 31; trail.length = 0;
+    current = undefined; show(null);
+    $('sail').blur();
+  });
 
   function type(str) {
     clearInterval(typing);
@@ -346,16 +374,16 @@
     if (place) {
       $('p-name').textContent = place.name.toUpperCase();
       $('p-img').src = `lm-${place.key}.svg`;
-      $('p-link').href = place.url;
+      if (place.url) $('p-link').href = place.url;
       $('p-link').textContent = `Open ${place.name}`;
-      $('p-actions').hidden = false;
+      $('p-actions').hidden = !place.url;
       type(place.text);
       if (!visited.has(place.key)) { visited.add(place.key); saveVisited(); renderPlaces(); }
     } else {
       $('p-name').textContent = 'ANRLLDEV';
       $('p-img').src = `${avatar}-a.svg`;
       $('p-actions').hidden = true;
-      type(visited.size === PLACES.length ? 'You found every place. Thanks for walking around!' : IDLE);
+      type(visited.size === PLACES.length ? 'You found every place. Thanks for walking around!' : IDLE[isle]);
     }
   }
 
@@ -454,7 +482,7 @@
     try { best = Number(localStorage.getItem('memoryBest')) || null; } catch {}
     $('mm-best').textContent = best ?? '-';
     function deal() {
-      const keys = PLACES.map(p => p.key);
+      const keys = MAIN_PLACES.map(p => p.key);
       const deck = [...keys, ...keys].sort(() => Math.random() - 0.5);
       grid.innerHTML = deck.map((k, i) => `<button class="card" type="button" data-key="${k}" aria-label="Card ${i + 1}"><img src="lm-${k}.svg" alt=""></button>`).join('');
       first = null; lock = false; moves = 0; pairs = 0;
@@ -633,7 +661,7 @@
   addEventListener('keydown', e => {
     if (!picker.hidden || playing) return;
     if (KEYS[e.code]) { held.add(KEYS[e.code]); e.preventDefault(); }
-    if (e.code === 'Enter' && current && document.activeElement === document.body) location.href = current.url;
+    if (e.code === 'Enter' && current?.url && document.activeElement === document.body) location.href = current.url;
   });
   addEventListener('keyup', e => { if (KEYS[e.code]) held.delete(KEYS[e.code]); });
   addEventListener('blur', () => held.clear());
@@ -674,12 +702,12 @@
     cat.style.zIndex = String(Math.round(c.y) * 10 + 4);
     const cf = `cat-${Math.floor(walkClock * 6) % 2 ? 'b' : 'a'}.svg`;
     if (cat.dataset.f !== cf) { cat.dataset.f = cf; cat.src = cf; }
-    show(PLACES.find(p => Math.hypot(p.x - pos.x, p.y - pos.y) < NEAR) || null);
+    show(PLACES.find(p => p.island === isle && Math.hypot(p.x - pos.x, p.y - pos.y) < NEAR) || null);
     requestAnimationFrame(frame);
   }
 
   renderPlaces();
-  type(visited.size === PLACES.length ? 'You found every place. Thanks for walking around!' : IDLE);
+  type(visited.size === PLACES.length ? 'You found every place. Thanks for walking around!' : IDLE[isle]);
   current = null;
   requestAnimationFrame(frame);
 </script>
