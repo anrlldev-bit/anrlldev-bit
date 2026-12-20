@@ -351,7 +351,8 @@
     world.appendChild(img);
     }
   }
-  loadIsland('main');
+  // #final opens the final project island directly; the README links there.
+  loadIsland(location.hash === '#final' ? 'uas' : 'main');
   $('sail').addEventListener('click', () => {
     loadIsland(isle === 'main' ? 'uas' : 'main');
     pos.x = 100; pos.y = 31; trail.length = 0;

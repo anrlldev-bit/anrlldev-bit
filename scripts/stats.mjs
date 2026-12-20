@@ -52,25 +52,28 @@ async function collect() {
   };
 }
 
+// Highlight, body and shade of each language bar.
+const BARS = [['#d9c4ff', '#9a6bff', '#5b3fa8'], ['#ffd76a', C.orange, '#b9501c'], ['#a8dcff', C.blue, '#1c7fd0'], ['#9bea6a', '#3fbf58', '#1f8a45'], ['#ffc2d8', C.pink, '#c94a85']];
+
 function draw(d) {
   const P = 4, TP = 2, CW = 200, W = CW * P;
   const langH = d.languages.length ? d.languages.length * 30 : 54;
-  const CH = Math.ceil((270 + langH + 84) / P);
+  const CH = Math.ceil((174 + langH + 84) / P);
   const L = new Layer(P), T = [];
   const text = (str, x, y, color) => T.push(new Layer(TP, x, y).text(str, 0, 0, { color }));
   panel(L, CW, CH);
 
   const cells = [[d.repos, 'public repos'], [d.followers, 'followers'], [d.stars, 'stars'], [d.contributions ?? '--', 'contributions']];
   cells.forEach(([value, label], i) => {
-    const x = i % 2 ? 102 : 8, y = i < 2 ? 8 : 32;
-    frame(L, 90, 22, C.haze, C.navy, C.navy, x, y);
+    const x = 8 + i * 47, y = 8;
+    frame(L, 43, 22, C.haze, C.navy, C.navy, x, y);
     text(label, x * P + 18, y * P + 16, C.lavender);
     const V = new Layer(TP);
     outlinedText(V, String(value), Math.round((x * P + 18) / TP), Math.round((y * P + 40) / TP), { scale: 2, fill: cy => (cy < 7 ? C.yellow : C.orange), outline: C.ink, shadow: C.plum });
     T.push(V);
   });
 
-  let y = 236;
+  let y = 140;
   text('top languages', 40, y, C.yellow);
   y += 34;
   if (!d.languages.length) {
@@ -78,12 +81,13 @@ function draw(d) {
     text('once one goes public.', 40, y + 26, C.silver);
     y += 54;
   } else {
-    for (const { name, pct } of d.languages) {
+    for (const [k, { name, pct }] of d.languages.entries()) {
+      const [hi, mid, lo] = BARS[k % BARS.length];
       text(name, 40, y, C.cream);
       const by = Math.round(y / P);
       frame(L, 104, 6, C.ink, C.navy, C.navy, 64, by);
       const filled = Math.round((pct / 100) * 102);
-      for (let i = 0; i < filled; i++) for (let r = 1; r < 5; r++) L.set(65 + i, by + r, r === 1 ? C.cream : r < 3 ? C.green : C.moss);
+      for (let i = 0; i < filled; i++) for (let r = 1; r < 5; r++) L.set(65 + i, by + r, r === 1 ? hi : r < 3 ? mid : lo);
       const label = `${pct}%`;
       text(label, W - 40 - textWidth(label) * TP, y, C.cream);
       y += 30;

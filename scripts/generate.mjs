@@ -116,9 +116,9 @@ function header() {
   const title = new Layer(LP);
   const titleCells = outlinedText(title, NAME, tx, ty, { scale: 2, fill: cy => (cy < 6 ? C.yellow : cy < 8 ? (cy % 2 ? C.orange : C.yellow) : C.orange), outline: C.ink, shadow: C.plum });
 
-  const PRESS = 'PRESS START';
-  const press = new Layer(2);
-  outlinedText(press, PRESS, Math.round((W / 2 - textWidth(PRESS)) / 2), 54, { fill: C.cream, outline: C.ink });
+  const SUB = 'Apps, websites and games';
+  const sub = new Layer(2);
+  outlinedText(sub, SUB, Math.round((W / 2 - textWidth(SUB)) / 2), 48, { fill: C.cream, outline: C.ink });
 
   const css = BASE_CSS + `
 .tw2{animation:tw 2s steps(1) -.5s infinite}
@@ -137,6 +137,7 @@ function header() {
     g('sc0', clouds), g('sc1', far), g('sc2', city + win + g('tw1', winF)), g('sc3', ground),
     title,
     `<g clip-path="url(#logo)"><g class="shine"><rect x="${tx * LP - 60}" y="0" width="24" height="${H}" fill="${C.cream}" opacity=".75"/></g></g>`,
+    sub,
     at(230, GROUND * P - 60, withCat(3, 56, -40)),
   ].join('');
   writeSvg(out('assets/header.svg'), W, H, 'ANRLLDEV. Press start to play this profile as a small game.', css, body);
@@ -179,8 +180,8 @@ function about() {
 
   // Typing: each line is revealed by a clip that steps across it, one step per character.
   let css = BASE_CSS, defs = '', text = '';
-  const T = 16, CPS = 0.055;
-  let t = 0.6;
+  const T = 8, CPS = 0.02;
+  let t = 0.3;
   LINES.forEach((line, i) => {
     const y = TY + i * LH, n = line.length, wpx = (textWidth(line) + 1) * TP;
     const s0 = (t / T) * 100, e0 = ((t + n * CPS) / T) * 100;
@@ -188,7 +189,7 @@ function about() {
     text += `<g clip-path="url(#l${i})">${new Layer(TP, TX, y).text(line, 0, 0, { color: C.cream })}</g>`;
     css += `.rv${i}{transform-box:fill-box;transform-origin:0 0;animation:rv${i} ${T}s steps(${n},end) 1 both}`;
     css += `@keyframes rv${i}{0%{transform:scaleX(0)}${pct(s0)}{transform:scaleX(0)}${pct(e0)}{transform:scaleX(1)}100%{transform:scaleX(1)}}`;
-    t += n * CPS + 0.25;
+    t += n * CPS + 0.08;
   });
   css += `.bl{animation:bl 4.2s steps(1) infinite}@keyframes bl{0%{opacity:0}93%{opacity:1}97%{opacity:0}}` + REDUCED('.bl{display:none}.rv{transform:none!important}');
 
@@ -630,19 +631,19 @@ function button(file, label, w) {
 
 // ---------- quest cards: one per project, illustration alternates sides ----------
 const QUESTS = [
-  ['kompas', 'Kompas Program Studi', 'Study-program recommendations for students, based on grades, interests, talents and preferences.', 'NestJS, PostgreSQL'],
-  ['ivory', 'Ivory', 'Planner for college life: tasks, class schedule, grades and attendance. Works offline and syncs.', 'Node.js, Tauri, PWA'],
-  ['tendril', 'Tendril', 'Android chat that works over Bluetooth, no internet needed.', 'Kotlin, Jetpack Compose'],
-  ['dblab', 'DBLab', 'SQL lessons in Indonesian, with queries running right in the browser.', 'Next.js, sql.js'],
-  ['fileflow', 'FileFlow', 'Desktop app that automates file chores.', 'Tauri'],
-  ['akari', 'AKARI', 'Website for a Japanese culture club, with a meetings and attendance area.', 'Next.js, Supabase'],
+  ['kompas', 'Kompas Program Studi', 'Study-program recommendations for students, based on grades, interests, talents and preferences.', 'NestJS, PostgreSQL', 'WEBSITE'],
+  ['ivory', 'Ivory', 'Planner for college life: tasks, class schedule, grades and attendance. Works offline and syncs.', 'Node.js, Tauri, PWA', 'WEBSITE'],
+  ['tendril', 'Tendril', 'Android chat that works over Bluetooth, no internet needed.', 'Kotlin, Jetpack Compose', 'WEBSITE'],
+  ['dblab', 'DBLab', 'SQL lessons in Indonesian, with queries running right in the browser.', 'Next.js, sql.js', 'WEBSITE'],
+  ['fileflow', 'FileFlow', 'Desktop app that automates file chores.', 'Tauri', 'WEBSITE'],
+  ['akari', 'AKARI', 'Website for a Japanese culture club, with a meetings and attendance area.', 'Next.js, Supabase', 'WEBSITE'],
 ];
 const UAS_QUESTS = [
-  ['netsync', 'NetSync Lab', 'Shared workspace for laptops on one LAN, built on raw TCP and UDP sockets. Computer Networks final project.', 'Python, React'],
-  ['finora', 'Finora', 'Desktop app for personal finance: transactions, budgets, savings goals and reports. Object-Oriented Programming final project.', 'Java Swing, SQLite'],
-  ['buzzkill', 'BuzzKill', 'First-person 3D game about hunting mosquitoes around the house, with a shop and a boss fight. Final project.', 'Unity, C#, Blender'],
-  ['artstudio', 'ArtStudio Linux', 'Ubuntu-based distro for creative work, with its own look and apps ready to use. Operating Systems lab final project.', 'Ubuntu 24.04, Cubic, GNOME'],
-  ['sejukin', 'Sejukin', 'Design for a home AC service: book a visit, follow the technician, keep the history. Final project.', 'Figma'],
+  ['netsync', 'NetSync Lab', 'Computer Networks: a shared workspace for laptops on one LAN, built on raw TCP and UDP sockets.', 'Python, React', 'REPO'],
+  ['finora', 'Finora', 'Object-Oriented Programming: a desktop finance app with budgets, savings goals and reports.', 'Java Swing, SQLite', 'REPO'],
+  ['buzzkill', 'BuzzKill', 'First-person 3D game about hunting mosquitoes around the house, with a shop and a boss fight.', 'Unity, C#, Blender', 'REPO'],
+  ['artstudio', 'ArtStudio Linux', 'Operating Systems lab: an Ubuntu-based distro for creative work, with its own look and apps.', 'Ubuntu 24.04, Cubic, GNOME', 'REPO'],
+  ['sejukin', 'Sejukin', 'Design for a home AC service: book a visit, follow the technician, keep the history.', 'Figma', null],
 ];
 // Each card gets its own time of day so the four read as different places.
 const SCENES = {
@@ -658,22 +659,23 @@ const SCENES = {
   sejukin: { sky: ['#7ec8ff', '#b8e6ff', '#e9f8ff'], ground: ['#e0b64a', '#b98a2e'], accent: '#7ee0ff' },
   ivory: { sky: ['#8ea6c8', '#b9cbe3', '#dde7f3'], ground: ['#ffffff', '#d6e0ec'], accent: C.cream },
 };
-function questCard([key, name, desc, tags], i) {
-  const P = 4, CW = 200, W = CW * P, SP = 6, TP = 2;
-  const left = i % 2 === 0;
+// Half-width cards: the README shows two per row on a desktop and one per row on a phone,
+// so the text keeps a readable size on both. All cards share one height.
+function questCard([key, name, desc, tags, action], i, all) {
+  const P = 4, CW = 100, W = CW * P, SP = 6, TP = 2;
   const sc = SCENES[key];
-  const bw = 46, bh = 34;
-  const tx = left ? (6 + bw + 6) * P : 28, maxW = W - (bw + 18) * P - 28;
-  const lines = wrap(desc, Math.floor(maxW / TP));
-  const blockH = 28 + 18 + lines.length * 20 + 8 + 14;
-  const CH = Math.max(46, Math.ceil((blockH + 64) / P)), H = CH * P;
+  const bw = CW - 12, bh = 36, tx = 28, maxW = W - 56;
+  const wrapped = d => wrap(d, Math.floor(maxW / TP));
+  const lines = wrapped(desc), rows = Math.max(...all.map(q => wrapped(q[2]).length));
+  const textTop = (6 + bh) * P + 20;
+  const CH = Math.ceil((textTop + 28 + 18 + rows * 20 + 8 + 14 + 28) / P), H = CH * P;
   const rnd = rng(30 + i);
   const L = new Layer(P);
   panel(L, CW, CH, 0, 0, { flat: true });
-  const bx = left ? 6 : CW - 6 - bw, by = Math.round((CH - bh) / 2);
+  const bx = 6, by = 6;
   const box = new Layer(P);
   frame(box, bw, bh, C.cream, C.ink, C.dusk, bx, by);
-  const horizon = by + 25;
+  const horizon = by + 27;
   for (let y = by + 2; y < horizon; y++) {
     const f = (y - by - 2) / (horizon - by - 2), band = Math.min(sc.sky.length - 1, Math.floor(f * sc.sky.length));
     for (let x = bx + 2; x < bx + bw - 2; x++) {
@@ -694,7 +696,7 @@ function questCard([key, name, desc, tags], i) {
     plus(bx + bw - 9, by + 7, C.blue, '#1d6fbf');
     plus(bx + 8, by + 10, C.lavender, '#5f574f');
     plus(bx + bw - 20, by + 14, C.lavender, '#5f574f');
-    for (let n = 0; n < 9; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 16), C.lavender);
+    for (let n = 0; n < 18; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 16), C.lavender);
   } else if (key === 'fileflow') {
     for (let k = -5; k <= 5; k++) for (let j = -5; j <= 0; j++) if (k * k + j * j <= 25) deco.set(bx + bw / 2 + k, horizon - 1 + j, C.yellow);
     for (let x = bx + 4; x < bx + bw - 4; x += 7) decoB.rect(x, by + 6 + (x % 3), 4, 1, C.pink);
@@ -702,13 +704,13 @@ function questCard([key, name, desc, tags], i) {
     for (const [cx, cy] of [[bx + 8, by + 6], [bx + 16, by + 9], [bx + 33, by + 5]]) decoB.set(cx, cy, C.ink).set(cx - 1, cy - 1, C.ink).set(cx + 1, cy - 1, C.ink);
     for (let k = -2; k <= 2; k++) for (let j = -2; j <= 0; j++) if (k * k + j * j <= 5) deco.set(bx + bw - 7 + k, by + 22 + j, C.yellow);
   } else if (key === 'ivory') {
-    for (let n = 0; n < 14; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 20), '#ffffff');
+    for (let n = 0; n < 30; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 20), '#ffffff');
   } else if (key === 'netsync' || key === 'buzzkill') {
-    for (let n = 0; n < 12; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 16), n % 3 ? C.cream : C.yellow);
+    for (let n = 0; n < 26; n++) (n % 2 ? deco : decoB).set(bx + 3 + Math.floor(rnd() * (bw - 6)), by + 3 + Math.floor(rnd() * 16), n % 3 ? C.cream : C.yellow);
   } else if (key === 'sejukin') {
     for (const [cx, cy] of [[bx + 4, by + 6], [bx + 34, by + 5]]) decoB.rect(cx, cy, 7, 2, '#ffffff').rect(cx + 2, cy - 1, 3, 1, '#ffffff');
   } else if (key === 'finora' || key === 'artstudio') {
-    for (let n = 0; n < 8; n++) (n % 2 ? deco : decoB).set(bx + 4 + Math.floor(rnd() * (bw - 8)), by + 3 + Math.floor(rnd() * 12), key === 'finora' ? C.yellow : C.cream);
+    for (let n = 0; n < 16; n++) (n % 2 ? deco : decoB).set(bx + 4 + Math.floor(rnd() * (bw - 8)), by + 3 + Math.floor(rnd() * 12), key === 'finora' ? C.yellow : C.cream);
   } else {
     for (let x = bx + 3; x < bx + bw - 3; x++) deco.set(x, by + 4 + Math.round(Math.sin((x - bx) / 5) * 1.5), C.stone);
     for (let x = bx + 5, n = 0; x < bx + bw - 4; x += 6, n++) {
@@ -721,18 +723,35 @@ function questCard([key, name, desc, tags], i) {
   const lmInfo = landmark(key), room = (horizon + 2 - (by + 3)) * P;
   const LS = Math.min(4, Math.floor(room / lmInfo.h));
   const lx = bx * P + Math.round((bw * P - lmInfo.w * LS) / 2), ly = (horizon + 2) * P - lmInfo.h * LS;
+  // Plants from the same island on both sides of the building, each standing on the ground.
+  const flora = Object.values(PLANTS[UAS_QUESTS === all ? 'uas' : 'main']), side = new Layer(P);
+  const half = Math.ceil(lmInfo.w * LS / P / 2) + 3, mid = bx + bw / 2;
+  for (const [x, k] of [[mid - half - 10, i], [mid - half - 24, i + 2], [mid + half, i + 1], [mid + half + 14, i + 3]]) {
+    const cells = [...flora[k % flora.length]].map(([c, col]) => [...c.split(',').map(Number), col]);
+    const foot = Math.max(...cells.map(c => c[1]));
+    for (const [cx, cy, col] of cells) side.set(x + cx, horizon + 2 + ((k + i) % 2) * 2 - foot + cy, col);
+  }
   const inner = `<clipPath id="tile"><rect x="${(bx + 2) * P}" y="${(by + 2) * P}" width="${(bw - 4) * P}" height="${(bh - 4) * P}"/></clipPath>`;
   // Cards stay still: strip the blink and twinkle classes the landmark carries on the map.
   const lmSvgCard = drawLandmark(key, LS, lx, ly).svg;
   const still = key === 'dblab' ? lmSvgCard.replace(/ class="(tw0|tw1|blink)"/g, '') : lmSvgCard;
   const sprite = `<g clip-path="url(#tile)">${still}</g>`, extra = '';
 
-  let y = Math.round((H - blockH) / 2);
+  let y = textTop;
   const T = new Layer(TP);
-  outlinedText(T, name, Math.round(tx / TP), Math.round(y / TP), { scale: 2, fill: sc.accent, outline: C.ink, shadow: C.ink });
+  // A name too long for the usual size is set one step smaller, on the same baseline.
+  const long = textWidth(name, { scale: 2 }) * TP > maxW, title = new Layer(long ? 3 : TP, tx, y + (long ? 7 : 0));
+  outlinedText(title, name, 0, 0, { scale: long ? 1 : 2, fill: sc.accent, outline: C.ink, shadow: C.ink });
+  // Where a click goes, as a small tag on the corner of the picture.
+  if (action) {
+    const label = `${action} ▶`, aw = textWidth(label) + 8;
+    const ax = Math.round((bx + bw - 3) * P / TP) - aw, ay = Math.round((by + 3) * P / TP);
+    frame(T, aw, 13, C.ink, C.plum, C.plum, ax, ay);
+    T.text(label, ax + 4, ay + 3, { color: C.yellow });
+  }
   y += 28 + 18;
   const descL = lines.map((line, k) => new Layer(TP, tx, y + k * 20).text(line, 0, 0, { color: C.cream })).join('');
-  y += lines.length * 20 + 8;
+  y += rows * 20 + 8;
   const tagL = new Layer(TP, tx, y).text(tags, 0, 0, { color: C.lavender });
 
   const css = BASE_CSS + `.lamp{animation:lamp 1.4s steps(1) infinite}@keyframes lamp{50%{opacity:.3}}
@@ -740,7 +759,7 @@ function questCard([key, name, desc, tags], i) {
 @keyframes puff{0%{opacity:0;transform:translate(0,0);animation-timing-function:steps(6,end)}15%{opacity:1}100%{opacity:0;transform:translate(10px,-30px)}}
 .drift{animation:drift 14s linear infinite}@keyframes drift{0%{transform:translateX(-16px)}50%{transform:translateX(16px)}100%{transform:translateX(-16px)}}` + REDUCED('.puff{display:none}');
   const decoSvg = key === 'tendril' || key === 'fileflow' || key === 'kompas' || key === 'sejukin' ? g('drift', decoB) + deco : key === 'dblab' ? deco + decoB : g('tw0', deco) + g('tw1', decoB);
-  writeSvg(out(`assets/quest-${key}.svg`), W, H, `${name}: ${desc} ${tags}.`, css, `<defs>${inner}</defs>` + L + box + `<g clip-path="url(#tile)">${decoSvg}</g>` + sprite + extra + T + descL + tagL);
+  writeSvg(out(`assets/quest-${key}.svg`), W, H, `${name}: ${desc} ${tags}.`, css, `<defs>${inner}</defs>` + L + box + `<g clip-path="url(#tile)">${decoSvg}${side}</g>` + sprite + extra + title + T + descL + tagL);
 }
 
 // ---------- footer: the mascot sleeps by a campfire ----------
