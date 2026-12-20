@@ -10,14 +10,12 @@
   <img src="assets/about.svg" width="100%" alt="Halo! I'm anrlldev. Right now I'm building a study-program recommender, a college planner, a chat app that runs on Bluetooth, SQL lessons in Indonesian, and a site for a Japanese club. My university final projects live on their own island further down." />
 </p>
 
-<img src="assets/title-map.svg" alt="World map" />
-
+<div><img src="assets/title-map.svg" alt="World map" /></div>
 <p align="center">
   <a href="https://anrlldev-bit.github.io/anrlldev-bit/play/"><img src="assets/map.svg" width="100%" alt="World map: an island with six places (Kompas, Ivory, Tendril, DBLab, FileFlow, AKARI) joined by roads." /></a>
 </p>
 
-<img src="assets/title-quests.svg" alt="Personal projects" />
-
+<div><img src="assets/title-quests.svg" alt="Personal projects" /></div>
 <p align="center">
   <a href="https://kompasprogramstudi.vercel.app"><img src="assets/quest-kompas.svg" width="392" alt="Kompas Program Studi: study-program recommendations for students, based on grades, interests, talents and preferences. NestJS, PostgreSQL." /></a>
   <a href="https://ivoryapp.vercel.app"><img src="assets/quest-ivory.svg" width="392" alt="Ivory: planner for college life with tasks, class schedule, grades and attendance. Works offline and syncs. Node.js, Tauri, PWA." /></a>
@@ -27,8 +25,7 @@
   <a href="https://akarijapaneseclub.vercel.app"><img src="assets/quest-akari.svg" width="392" alt="AKARI: website for a Japanese culture club, with a meetings and attendance area. Next.js, Supabase." /></a>
 </p>
 
-<img src="assets/title-uas.svg" alt="Final projects" />
-
+<div><img src="assets/title-uas.svg" alt="Final projects" /></div>
 <p align="center">
   <a href="https://anrlldev-bit.github.io/anrlldev-bit/play/#final"><img src="assets/map-uas.svg" width="100%" alt="Final project island: a separate autumn island with five places (BuzzKill, NetSync Lab, Sejukin, ArtStudio Linux, Finora) joined by a ring road." /></a>
 </p>
@@ -41,14 +38,12 @@
   <img src="assets/quest-sejukin.svg" width="392" alt="Sejukin: design for a home AC service where you book a visit, follow the technician and keep the history. Figma." />
 </p>
 
-<img src="assets/title-stats.svg" alt="Stats" />
-
+<div><img src="assets/title-stats.svg" alt="Stats" /></div>
 <p align="center">
   <img src="assets/generated/stats.svg" width="100%" alt="GitHub stats, updated daily" />
 </p>
 
-<img src="assets/title-contact.svg" alt="Find me" />
-
+<div><img src="assets/title-contact.svg" alt="Find me" /></div>
 <p align="center">
   <a href="https://www.instagram.com/ir.prat_/"><img src="assets/btn-instagram.svg" width="48%" alt="Instagram" /></a>
   <a href="https://www.linkedin.com/in/iqbalrizkipratamaib"><img src="assets/btn-linkedin.svg" width="48%" alt="LinkedIn" /></a>
