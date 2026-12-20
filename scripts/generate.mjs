@@ -3,7 +3,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catLayer, charLayer, blinkLayer, landmark, drawLandmark, treeCells, AUTUMN, ART_CSS } from './art.mjs';
+import { catLayer, charLayer, blinkLayer, landmark, drawLandmark, PLANTS, ART_CSS } from './art.mjs';
 import {
   C, Layer, textWidth, g, at, pct, BASE_CSS, REDUCED, writeSvg, rng, frame, outlinedText, ICON, panel,
   MASCOT_A, MASCOT_B, MASCOT_SLEEP, MASCOT_PAL,
@@ -270,7 +270,26 @@ const BENCH = {
   west: propCells(['....w', '....w', '....W', 'wwwww', 'WWWWW', 'k...k', 'k...k'], BENCH_PAL),
 };
 const LAMP = propCells(['.kkk.', 'kyYyk', 'kyyyk', '.kkk.', '..k..', '..k..', '..k..', '..k..', '..k..', '..k..', '..k..', '.kkk.'], { k: '#3a3f5c', y: C.yellow, Y: C.cream });
-const TREE_CELLS = treeCells(7), TREE_AUTUMN = treeCells(7, AUTUMN);
+
+// Ground colours per island. Flat patches of three grass tones instead of random speckles.
+const GROUND_PAL = {
+  main: { base: '#58b34f', light: '#74c95c', dark: '#469c49', tuft: '#2f7f3d', shade: '#357f3f' },
+  uas: { base: '#a6a447', light: '#bdb957', dark: '#8e8f3c', tuft: '#6f7030', shade: '#6f6f31' },
+};
+const SEA = { foam: '#eafaff', shallow: '#6fd3f5', mid: C.blue, deep: '#1c7fd0', abyss: '#1a5aa6' };
+const SAND = { base: '#ffe0b0', wet: '#e9bd86' };
+const PATH = { base: '#f0d3a0', edge: '#b98a55', pebble: '#d9b27c' };
+
+// Smooth value noise in 0..1, used for grass patches and groves.
+function noise(seed, size) {
+  const v = (x, y) => rng(seed + x * 7919 + y * 104729)();
+  return (x, y) => {
+    const gx = Math.floor(x / size), gy = Math.floor(y / size), s = f => f * f * (3 - 2 * f);
+    const fx = s(x / size - gx), fy = s(y / size - gy);
+    return (v(gx, gy) * (1 - fx) + v(gx + 1, gy) * fx) * (1 - fy) + (v(gx, gy + 1) * (1 - fx) + v(gx + 1, gy + 1) * fx) * fy;
+  };
+}
+const SAILBOAT = ['.....k.....', '....wkr....', '...wwkrr...', '..wwwkrrr..', '.wwwwkrrrr.', '.....k.....', 'bbbbbbbbbbb', '.dddddddddd', '..ddddddd..'];
 
 // Every object knows its box on the map grid and the row it stands on (base), so anything
 // whose base is lower on screen is drawn in front.
@@ -303,24 +322,34 @@ function map({ withWalker }) {
   const riverX = y => 100 + Math.round(1.5 * Math.sin(y / 3));
   const isRiver = (x, y) => !uas && y >= 26 && y < 43 && Math.abs(x - riverX(y)) <= 1;
 
+  const gp = GROUND_PAL[uas ? 'uas' : 'main'], patch = noise(uas ? 61 : 23, 11), coast = noise(5, 6);
+  const foam = new Layer(P);
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-    const m = island(x, y);
+    const m = island(x, y), w = m + (coast(x, y) - 0.5) * 0.14, checker = (x + y) % 2 === 0;
     let c;
-    if (m > 1) {
-      c = m < 1.07 ? C.cream : m < 1.5 ? C.blue : C.navy;
-      if (m >= 1.07 && rnd() < 0.02) (rnd() < 0.5 ? sparkA : sparkB).set(x, y, C.cream);
-    } else if (m > 0.84) c = C.peach;
+    if (m > 0.9 && w > 1) {
+      c = w < 1.035 ? SEA.foam : w < 1.14 ? SEA.shallow : w < 1.17 ? (checker ? SEA.shallow : SEA.mid) : w < 1.34 ? SEA.mid : w < 1.4 ? (checker ? SEA.mid : SEA.deep) : w < 1.6 ? SEA.deep : SEA.abyss;
+      if (w >= 1.08 && w < 1.105 && x > 1 && x < CW - 2 && y > 1 && y < CH - 2) foam.set(x, y, SEA.foam);
+    } else if (m > 0.84) c = w > 0.96 || m < 0.855 ? SAND.wet : SAND.base;
     else {
-      const r = rnd();
-      c = uas ? (r < 0.05 ? '#e0b64a' : r < 0.065 ? '#8a6a1f' : '#b98a2e') : r < 0.05 ? C.green : r < 0.065 ? C.forest : C.moss;
-      if (r > 0.995) c = [C.pink, C.yellow, C.cream][Math.floor(rnd() * 3)];
+      const n = patch(x, y);
+      c = n > 0.66 ? gp.light : n > 0.63 ? (checker ? gp.light : gp.base) : n < 0.3 ? gp.dark : n < 0.33 ? (checker ? gp.dark : gp.base) : gp.base;
     }
     const lk = lake(x, y);
-    if (lk <= 1.3 && m <= 0.84) c = lk > 1.08 ? C.peach : lk > 0.85 ? C.cream : lk > 0.6 ? C.blue : '#1f8fe0';
-    if (lk <= 0.8 && rnd() < 0.04) (rnd() < 0.5 ? sparkA : sparkB).set(x, y, C.cream);
-    if (isRiver(x, y)) { c = C.blue; if (rnd() < 0.12) (rnd() < 0.5 ? sparkA : sparkB).set(x, y, C.cream); }
+    if (lk <= 1.3 && m <= 0.84) c = lk > 1.12 ? SAND.wet : lk > 1 ? SAND.base : lk > 0.86 ? SEA.foam : lk > 0.6 ? SEA.shallow : lk > 0.5 ? (checker ? SEA.shallow : SEA.mid) : lk > 0.2 ? SEA.mid : lk > 0.15 ? (checker ? SEA.mid : SEA.deep) : SEA.deep;
+    if (isRiver(x, y) && lk > 0.86) { c = x === riverX(y) ? SEA.shallow : SEA.mid; if (rnd() < 0.16) (rnd() < 0.5 ? sparkA : sparkB).set(x, y, SEA.foam); }
     base.set(x, y, c);
   }
+  // Short wave dashes on open water.
+  for (let n = 0; n < 260; n++) {
+    const x = 3 + Math.floor(rnd() * 190), y = 3 + Math.floor(rnd() * 94), L = n % 2 ? sparkA : sparkB;
+    const open = (i, j) => (island(i, j) > 1.22 || lake(i, j) < 0.5) && !L.has(i, j - 1) && !L.has(i, j + 1);
+    if ([0, 1, 2].every(i => open(x + i, y)) && !L.has(x - 1, y) && !L.has(x + 3, y)) L.rect(x, y, lake(x, y) < 0.5 ? 2 : 3, 1, SEA.foam);
+  }
+  // A sailboat in one corner: the other island is a boat ride away.
+  const boat = new Layer(P).sprite(SAILBOAT, 0, 0, { k: C.dirt, w: C.cream, r: uas ? C.orange : C.red, b: '#c97b4a', d: C.brown });
+  outlineShape(boat);
+  const boatAt = uas ? [4, 87] : [185, 87];
   frame(base, CW, CH, C.ink, C.navy, null);
 
   const taken = new Set();
@@ -342,13 +371,18 @@ function map({ withWalker }) {
   }
 
   const mtn = new Layer(P);
-  if (!uas) for (const [px, top, half] of [[88, 14, 7], [100, 9, 9], [112, 13, 7]]) {
-    for (let y = top; y < 26; y++) {
-      const w = Math.min(half, Math.round((y - top) * 0.9));
-      for (let x = px - w; x <= px + w; x++) mtn.set(x, y, y - top < 3 ? C.cream : x <= px ? C.silver : C.stone);
+  // Back peak first, then the two in front; a jagged ridge splits the lit side from the shaded one.
+  if (!uas) for (const [px, top, slope] of [[100, 8, 0.8], [90, 13, 0.75], [111, 12, 0.7]]) {
+    for (let y = top - 1; y < 26; y++) {
+      const w = Math.floor((y - top) * slope) + 1, ridge = px + ((y * 5) % 3) - 1;
+      for (let x = px - w; x <= px + w; x++) {
+        if (x < 80 || x > 120) continue;
+        const d = y - top, snow = d < 4 + ((x * 7) % 3), lit = x <= ridge;
+        mtn.set(x, y, y < top || Math.abs(x - px) === w ? C.ink : snow ? (lit ? '#ffffff' : '#c9d8ee') : lit ? ((x + y * 2) % 7 === 0 ? '#8592ac' : '#a3afc6') : ((x * 2 + y) % 9 === 0 ? '#56617d' : '#6b7794'));
+      }
     }
   }
-  outlineShape(mtn);
+  if (!uas) mtn.rect(99, 22, 3, 4, SEA.shallow).rect(100, 22, 1, 4, SEA.foam).rect(98, 21, 5, 1, C.ink);
   if (!uas) mark(80, 8, 41, 19, 1);
 
   // Ring road: a 3-wide band stamped along the ellipse, with darker dotted edges.
@@ -359,8 +393,7 @@ function map({ withWalker }) {
   }
   for (const k of roadCells) {
     const [x, y] = k.split(',').map(Number);
-    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !roadCells.has(`${x + dx},${y + dy}`));
-    road.set(x, y, edge && (x + y) % 2 === 0 ? C.orange : C.peach);
+    road.set(x, y, !roadCells.has(`${x},${y + 1}`) ? PATH.edge : (x * 13 + y * 7) % 17 === 0 ? PATH.pebble : PATH.base);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) taken.add(`${x + dx},${y + dy}`);
   }
   if (!uas) {
@@ -371,12 +404,21 @@ function map({ withWalker }) {
   }
 
   const { objs, fromCells } = mapObjects();
-  const shadows = new Layer(P);
+  const shadows = new Layer(P), pads = new Layer(P);
 
   // Landmarks and their wooden signs.
   for (const [key, d] of Object.entries(LANDMARKS)) {
     const pl = placeOf(key);
-    for (let i = 2; i < pl.w - 2; i++) shadows.set(pl.x + i, pl.y + pl.h, uas ? '#7a5717' : '#00543a');
+    // A paved pad under the building and a short path from it to the ring.
+    const [stx, sty] = STOPS[key], foot = pl.y + pl.h, pcx = pl.x + Math.floor(pl.w / 2);
+    const pave = (x, y) => { if (!roadCells.has(`${x},${y}`)) { pads.set(x, y, (x * 13 + y * 7) % 17 === 0 ? PATH.pebble : PATH.base); taken.add(`${x},${y}`); } };
+    for (let y = foot - 5; y <= foot + 1; y++) for (let x = pl.x - 1; x <= pl.x + pl.w; x++) {
+      const end = x === pl.x - 1 || x === pl.x + pl.w;
+      if (!(end && (y === foot - 5 || y === foot + 1))) pave(x, y);
+    }
+    const n = Math.max(Math.abs(stx - pcx), Math.abs(sty - foot + 2));
+    for (let i = 0; i <= n; i++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) pave(Math.round(stx + (pcx - stx) * i / n) + dx, Math.round(sty - 1 + (foot - 1 - sty) * i / n) + dy);
+    for (let i = 1; i < pl.w - 1; i++) shadows.set(pl.x + i, foot, PATH.edge);
     objs.push({ kind: `lm-${key}`, x: pl.x, y: pl.y, w: pl.w, h: pl.h, base: pl.y + pl.h, block: [pl.x + 2, pl.y + pl.h - 4, pl.w - 4, 4], draw: (px, ox, oy) => drawLandmark(key, px, ox, oy).svg });
     mark(pl.x, pl.y, pl.w, pl.h + 1, 2);
     const tw = textWidth(d.label), bw = Math.ceil((tw * 2 + 20) / P);
@@ -415,30 +457,76 @@ function map({ withWalker }) {
     mark(lx, ly, 5, 12, 1);
   }
 
-  // Trees fill the land that is left.
-  const spots = [];
-  const tryTree = (x, y) => {
-    for (let j = 0; j < 12; j++) for (let i = 0; i < 10; i++) if (taken.has(`${x + i},${y + j}`)) return;
-    spots.push([x, y]);
-    for (let j = 2; j < 10; j++) for (let i = 2; i < 8; i++) taken.add(`${x + i},${y + j}`);
+  // Plants grow in groves: the noise decides which kind is common where.
+  const plants = Object.entries(PLANTS[uas ? 'uas' : 'main']).map(([kind, cells]) => {
+    const xs = [...cells.keys()].map(k => k.split(',').map(Number));
+    return { kind, cells, w: Math.max(...xs.map(p => p[0])) + 2, h: Math.max(...xs.map(p => p[1])) + 2 };
+  });
+  const grove = noise(uas ? 91 : 47, 26);
+  const plant = (pl, x, y) => {
+    for (let j = 0; j < pl.h; j++) for (let i = 0; i < pl.w; i++) if (taken.has(`${x + i},${y + j}`)) return;
+    const low = pl.h < 8;
+    fromCells(pl.cells, x, y, pl.kind, low ? [x + 1, y + pl.h - 3, pl.w - 2, 2] : [x + (pl.w >> 1) - 2, y + pl.h - 3, 4, 2]);
+    for (let i = 1; i < pl.w - 1; i++) for (let j = 0; j < 2; j++) if (j === 0 || (i > 2 && i < pl.w - 3)) shadows.set(x + i, y + pl.h - 1 + j, gp.shade);
+    for (let j = low ? 0 : 3; j < pl.h + 1; j++) for (let i = 1; i < pl.w - 1; i++) taken.add(`${x + i},${y + j}`);
   };
-  for (let n = 0; n < 1500; n++) tryTree(2 + Math.floor(rnd() * 192), 2 + Math.floor(rnd() * 92));
-  for (const [x, y] of spots) fromCells(uas ? TREE_AUTUMN : TREE_CELLS, x, y, uas ? 'tree-autumn' : 'tree', [x + 3, y + 9, 4, 2]);
+  let bushes = 0;
+  for (let n = 0; n < 6000 && bushes < 9; n++) {
+    const x = 2 + Math.floor(rnd() * 192), y = 2 + Math.floor(rnd() * 92), r = grove(x, y) + (rnd() - 0.5) * 0.5;
+    const before = objs.length, isBush = n > 4500;
+    plant(plants[isBush ? 3 : r < 0.36 ? 2 : r < 0.62 ? 0 : 1], x, y);
+    if (isBush && objs.length > before) bushes++;
+  }
+
+  // Small things on the grass that is still free: tufts, flowers, then mushrooms and rocks or pumpkins.
+  const decor = new Layer(P);
+  const DECOR = uas
+    ? [['.g.', 'oOo', 'OoO'], ['.l.l', 'lrlr', '.ll.'], ['.rr.', 'rwrr', '.cc.']]
+    : [['.rr.', 'rwrr', '.cc.'], ['.ss.', 'sStt', 'tttt'], ['p.y', 'gpg', '.g.']];
+  const DECOR_PAL = { g: gp.tuft, o: '#e8782a', O: '#b9501c', l: C.orange, r: '#d9413a', w: C.cream, c: '#f0dcc0', s: '#c3cad6', S: '#ffffff', t: '#7f8aa0', p: C.pink, y: C.yellow };
+  const scatter = (rows, count) => {
+    const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+    for (let n = 0, put = 0; n < 400 && put < count; n++) {
+      const x = 4 + Math.floor(rnd() * 190), y = 4 + Math.floor(rnd() * 90);
+      let ok = true;
+      for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) if (taken.has(`${x + i},${y + j}`)) ok = false;
+      if (!ok) continue;
+      decor.sprite(rows, x, y, DECOR_PAL); mark(x, y, w, h, 1); put++;
+    }
+  };
+  DECOR.forEach(rows => scatter(rows, 5));
+  scatter(['g.g', '.g.'], 26);
+  for (const [c, n] of uas ? [['l', 14], ['r', 10]] : [['p', 9], ['y', 9], ['w', 9]]) scatter([c], n);
 
   objs.sort((a, b) => a.base - b.base);
   const glowLayer = new Layer(P);
   for (const o of objs) if (o.glow) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy <= 5 && (dx + dy) % 2 === 0) glowLayer.set(o.glow[0] + dx, o.glow[1] + dy, C.yellow);
 
+  // Cloud shadows: three overlapping puffs, solid, so they read as soft shade and not as noise.
   const cloudShade = new Layer(P);
-  for (let y = 0; y < 14; y++) for (let x = 0; x < 46; x++) if (((x - 23) / 23) ** 2 + ((y - 7) / 7) ** 2 <= 1 && (x + y) % 2 === 0) cloudShade.set(x, y, C.ink);
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 46; x++) if ([[12, 8, 12, 5], [24, 6, 11, 6], [35, 8, 10, 5]].some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1)) cloudShade.set(x, y, C.ink);
+  const lilies = new Layer(P);
+  for (const [x, y, f] of [[79, 52, 1], [84, 55, 0], [117, 46, 1], [121, 50, 0]]) { lilies.rect(x, y, 3, 1, '#3fbf58').rect(x, y + 1, 3, 1, '#1f8a45').set(x + 2, y, SEA.mid); if (f) lilies.set(x + 1, y, C.pink); }
   const ducks = new Layer(P).rect(86, 48, 3, 2, C.cream).set(88, 47, C.cream).set(89, 47, C.orange).rect(110, 51, 3, 2, C.cream).set(112, 50, C.cream).set(113, 50, C.orange);
 
-  const ground = base + g('tw0', sparkA) + g('tw1', sparkB) + road + flowers + g('swim', ducks) + shadows;
+  const ground = base + g('tw0', sparkA) + g('tw1', sparkB) + g('tide', foam) + lilies + pads + road + flowers + decor + g('swim', ducks) + shadows + at(boatAt[0] * P, boatAt[1] * P, g('bob', boat));
   let css = BASE_CSS + `.swim{animation:swim 9s steps(9) infinite}@keyframes swim{50%{transform:translateX(16px)}}
 .lampglow{opacity:.35;animation:lampglow 2.4s steps(2) infinite}@keyframes lampglow{50%{opacity:.6}}
-.cs{opacity:.16;animation:cs 46s linear infinite}.cs2{animation-duration:63s;animation-delay:-30s}
+.tide{animation:tide 3.2s steps(1) infinite}@keyframes tide{0%,100%{opacity:.9}35%{opacity:.45}65%{opacity:0}}
+.bob{animation:bob 2.4s steps(1) infinite}@keyframes bob{50%{transform:translateY(${P}px)}}
+.air{animation:air 9s infinite}@keyframes air{0%{transform:translate(0,0);opacity:0;animation-timing-function:steps(18,end)}6%{opacity:1}90%{opacity:1}100%{transform:translate(-48px,72px);opacity:0}}
+.gull{animation:gull 30s linear infinite}@keyframes gull{from{transform:translate(-60px,0)}to{transform:translate(${W + 60}px,-60px)}}
+.cs{opacity:.12;animation:cs 46s linear infinite}.cs2{animation-duration:63s;animation-delay:-30s}
 @keyframes cs{from{transform:translateX(-200px)}to{transform:translateX(${W + 20}px)}}` + ART_CSS;
   const clouds = at(0, 70, g('cs cs1', cloudShade)) + at(0, 230, g('cs cs2', cloudShade));
+  // In the air: falling leaves on the autumn island, gulls on the green one.
+  let air = '';
+  if (uas) for (let k = 0; k < 14; k++) air += g('air', new Layer(P).rect(24 + Math.floor(rnd() * 160), 8 + Math.floor(rnd() * 66), k % 3 ? 2 : 1, 1, [C.orange, '#d9413a', C.yellow][k % 3]), ` style="animation-delay:-${(k * 1.7).toFixed(1)}s"`);
+  else {
+    const up = ['w.....w', '.w...w.', '..www..'], flat = ['.......', 'wwwwwww', '...w...'];
+    const gull = g('fa', new Layer(P).sprite(up, 0, 0, { w: '#ffffff' })) + g('fb', new Layer(P).sprite(flat, 0, 0, { w: '#ffffff' }));
+    air = at(0, 120, g('gull', gull + at(44, 28, gull) + at(-12, 60, gull)));
+  }
 
   if (withWalker) {
     // The walkers only ever stand on the ring, so each object is either always behind them
@@ -480,8 +568,8 @@ function map({ withWalker }) {
     });
     css += `.route{animation:route ${t.toFixed(2)}s infinite}@keyframes route{${kf}}`;
     const walkers = at((sx - 4) * P, (sy - 10) * P, g('route', withCat(2, 37, -27)));
-    const body = ground + mtn + drawAll(behind) + walkers + drawAll(front) + g('lampglow', glowLayer) + clouds;
-    writeSvg(out(uas ? 'assets/map-uas.svg' : 'assets/map.svg'), W, H, label, css + REDUCED('.puff{display:none}'), body);
+    const body = ground + mtn + drawAll(behind) + walkers + drawAll(front) + g('lampglow', glowLayer) + clouds + air;
+    writeSvg(out(uas ? 'assets/map-uas.svg' : 'assets/map.svg'), W, H, label, css + REDUCED('.puff,.air,.gull{display:none}'), body);
   } else {
     // The game draws objects itself so the player can walk behind them.
     writeSvg(out(uas ? 'play/map-uas.svg' : 'play/map.svg'), W, H, label, css, ground + g('lampglow', glowLayer));

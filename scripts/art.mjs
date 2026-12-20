@@ -97,8 +97,12 @@ function canvas() {
   return { m, set, rect };
 }
 
-const LEAF = { hi: '#7be35a', mid: C.green, base: C.moss, dark: '#065a3a', line: '#063a26' };
-export const AUTUMN = { hi: '#ffd76a', mid: C.orange, base: '#d9641f', dark: '#9b3b2a', line: '#4a1a1a' };
+const LEAF = { hi: '#9bea6a', mid: '#3fbf58', base: '#1f8a45', dark: '#0b5f38', line: '#06301f' };
+const ORANGE = { hi: '#ffd76a', mid: C.orange, base: '#dd6b20', dark: '#a03f24', line: '#4a1a1a' };
+const RED = { hi: '#ff9a5c', mid: '#e8573a', base: '#c43b33', dark: '#8a2530', line: '#3f1218' };
+const GOLD = { hi: '#fff08a', mid: '#ffd23f', base: '#e8a92c', dark: '#b3751f', line: '#4f2f10' };
+const OLIVE = { hi: '#d3d65c', mid: '#8fa83a', base: '#66852f', dark: '#445f28', line: '#26351a' };
+const PINE = { hi: '#4fb36a', mid: '#2a8a55', base: '#176b45', dark: '#0c4a35', line: '#052a20' };
 
 // Round canopy lit from the top left with a little leaf texture.
 function canopy(set, cx, cy, rx, ry, seed, G = LEAF) {
@@ -114,13 +118,45 @@ function canopy(set, cx, cy, rx, ry, seed, G = LEAF) {
   }
 }
 
-export function treeCells(seed = 1, pal = LEAF) {
+function bigTree(seed, pal) {
   const { m, set, rect } = canvas();
-  rect(3, 7, 2, 3, C.brown); set(4, 9, C.dirt);
-  canopy(set, 3.5, 4, 3.6, 3.6, seed, pal);
+  rect(4, 8, 2, 4, C.brown); rect(5, 8, 1, 4, C.dirt); set(3, 11, C.brown); set(6, 11, C.dirt);
+  // Three clumps of leaves, the top one last, so the crown is wide and lumpy.
+  canopy(set, 2.2, 5.9, 3.2, 2.7, seed, pal); canopy(set, 7, 5.9, 3.2, 2.7, seed + 1, pal); canopy(set, 4.6, 3.6, 4, 3.7, seed + 2, pal);
   outline(m, pal.line);
   return m;
 }
+function smallTree(seed, pal) {
+  const { m, set, rect } = canvas();
+  rect(3, 6, 1, 3, C.brown); rect(4, 6, 1, 3, C.dirt);
+  canopy(set, 3.5, 3.5, 3.8, 3.8, seed, pal);
+  outline(m, pal.line);
+  return m;
+}
+// Three stacked tiers, each one shaded at its hem.
+function pineTree(pal) {
+  const { m, set, rect } = canvas();
+  rect(4, 10, 1, 2, C.brown);
+  [0, 1, 2, 1, 2, 3, 2, 3, 4, 4].forEach((h, y) => {
+    const hem = y === 2 || y === 5 || y === 9;
+    for (let x = -h; x <= h; x++) set(4 + x, y, hem ? (x < 0 ? pal.base : pal.dark) : x < 0 ? pal.mid : x === 0 ? pal.base : pal.dark);
+    if (!hem && h > 0) set(4 - h + 1, y, pal.hi);
+  });
+  outline(m, pal.line);
+  return m;
+}
+function bush(seed, pal, berry) {
+  const { m, set } = canvas();
+  canopy(set, 3, 2, 3.4, 2.3, seed, pal);
+  for (const [x, y] of [[1, 2], [4, 1], [5, 3]]) set(x, y, berry);
+  outline(m, pal.line);
+  return m;
+}
+// Plants per island; the key is also the file name the game loads.
+export const PLANTS = {
+  main: { 'tree-big': bigTree(7, LEAF), 'tree-small': smallTree(3, LEAF), 'tree-pine': pineTree(PINE), bush: bush(5, LEAF, C.pink) },
+  uas: { 'tree-orange': bigTree(7, ORANGE), 'tree-red': bigTree(9, RED), 'tree-gold': smallTree(3, GOLD), 'bush-olive': bush(5, OLIVE, C.orange) },
+};
 
 const BUILDERS = {
   // A broad tree with curling tendrils and a few flowers.
